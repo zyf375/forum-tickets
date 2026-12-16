@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+demo.db
+demo.db-wal
+demo.db-shm
+tickets.db
+tickets.db-wal
+tickets.db-shm
+.venv/
