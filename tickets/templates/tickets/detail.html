@@ -1,0 +1,129 @@
+{% extends "tickets/base.html" %}
+{% block title %}{{ ticket.id | tk_code }} {{ ticket.title }}{% endblock %}
+{% block body %}
+{% set d = due_state(ticket) %}
+
+<div class="tk-crumb">
+  <a href="{{ url_for('tickets.index') }}">工单列表</a> / <span>{{ ticket.id | tk_code }}</span>
+</div>
+
+<div class="tk-detail">
+  <div class="tk-detail-main">
+    <div class="tk-card">
+      <div class="tk-headline">
+        <h1>{{ ticket.title }}</h1>
+        <div class="tk-pills">
+          <span class="mono tk-code">{{ ticket.id | tk_code }}</span>
+          <span class="tk-st {{ STATUS_CLASS.get(ticket.status, '') }}">{{ status_label(ticket.status) }}</span>
+          <span class="tk-pri {{ PRIORITY_CLASS.get(ticket.priority, '') }}">{{ ticket.priority }} · {{ priority_label(ticket.priority) }}</span>
+          <span class="tk-cat">{{ ticket.category }}</span>
+        </div>
+      </div>
+      <div class="tk-body">{{ ticket.body }}</div>
+      {% if ticket.tags %}
+      <div class="tk-tags">
+        {% for t in ticket.tags.split(',') %}<span class="tk-tag">{{ t }}</span>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="tk-card">
+      <div class="tk-card-head"><h2>处理记录</h2><span class="tk-count">{{ ticket.logs | length }} 条</span></div>
+      <ul class="tk-timeline">
+        {% for log in ticket.logs %}
+        <li class="{{ 'is-comment' if log.kind == 'comment' else 'is-event' }}">
+          <div class="tk-tl-dot"></div>
+          <div class="tk-tl-box">
+            <div class="tk-tl-head">
+              <strong>{{ log.author or '系统' }}</strong>
+              {% if log.kind == 'comment' %}<span class="tk-tl-kind">回复</span>{% endif %}
+              <time title="{{ log.created_at | tk_full }}">{{ log.created_at | tk_rel }}</time>
+            </div>
+            <div class="tk-tl-text">{{ log.text }}</div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+
+      <form class="tk-comment" method="post" action="{{ url_for('tickets.comment', ticket_id=ticket.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        {% if not actor.authenticated %}
+        <input type="text" name="author" placeholder="你的名字（未登录，留空记为匿名访客）" maxlength="40">
+        {% endif %}
+        <textarea name="text" rows="3" placeholder="补充进展、复现信息或结论…" required></textarea>
+        <div class="tk-comment-foot">
+          <span class="tk-dim">以 <b>{{ actor.name or '匿名访客' }}</b> 的身份回复</span>
+          <button class="tk-btn" type="submit">添加记录</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <aside class="tk-detail-side">
+    <div class="tk-card">
+      <div class="tk-card-head"><h2>处理</h2></div>
+      {% if manage %}
+      <form class="tk-field" method="post" action="{{ url_for('tickets.change_status', ticket_id=ticket.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label>状态</label>
+        <div class="tk-inline">
+          <select name="status">
+            {% for key, label in STATUSES.items() %}
+              <option value="{{ key }}" {{ 'selected' if ticket.status == key }}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button class="tk-btn sm" type="submit">更新</button>
+        </div>
+      </form>
+
+      <form class="tk-field" method="post" action="{{ url_for('tickets.change_priority', ticket_id=ticket.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label>优先级（改动会重算 SLA）</label>
+        <div class="tk-inline">
+          <select name="priority">
+            {% for key, item in PRIORITIES.items() %}
+              <option value="{{ key }}" {{ 'selected' if ticket.priority == key }}>{{ key }} · {{ item[0] }} / {{ item[1] }}h</option>
+            {% endfor %}
+          </select>
+          <button class="tk-btn sm" type="submit">更新</button>
+        </div>
+      </form>
+
+      <form class="tk-field" method="post" action="{{ url_for('tickets.change_assignee', ticket_id=ticket.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label>负责人</label>
+        <div class="tk-inline">
+          <input type="text" name="assignee" value="{{ ticket.assignee }}" list="tk-assignees" maxlength="40" placeholder="未分配">
+          <button class="tk-btn sm" type="submit">更新</button>
+        </div>
+        <datalist id="tk-assignees">
+          {% for name in assignees %}<option value="{{ name }}">{% endfor %}
+        </datalist>
+      </form>
+      {% else %}
+      <p class="tk-dim">只有提交人本人或管理员可以改状态、优先级和负责人。</p>
+      {% endif %}
+    </div>
+
+    <div class="tk-card">
+      <div class="tk-card-head"><h2>详情</h2></div>
+      <dl class="tk-meta">
+        <dt>提交人</dt><dd>{{ ticket.reporter or '匿名' }}</dd>
+        <dt>负责人</dt><dd>{{ ticket.assignee or '未分配' }}</dd>
+        <dt>分类</dt><dd>{{ ticket.category }}</dd>
+        <dt>创建</dt><dd>{{ ticket.created_at | tk_full }}</dd>
+        <dt>更新</dt><dd>{{ ticket.updated_at | tk_full }}</dd>
+        <dt>SLA 截止</dt><dd>{{ ticket.due_at | tk_full }}</dd>
+        <dt>时效</dt><dd class="{{ 'late' if d.late else 'ok' }}">{{ d.text }}</dd>
+      </dl>
+      {% if actor.admin %}
+      <form method="post" action="{{ url_for('tickets.delete', ticket_id=ticket.id) }}"
+            onsubmit="return confirm('确认删除 {{ ticket.id | tk_code }}？处理记录会一起删除。');">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button class="tk-btn danger sm" type="submit">删除工单</button>
+      </form>
+      {% endif %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

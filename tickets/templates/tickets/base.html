@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}工单中心{% endblock %}{% if site_name %} · {{ site_name }}{% endif %}</title>
+<link rel="stylesheet" href="{{ url_for('tickets.static', filename='tickets.css') }}">
+</head>
+<body>
+<header class="tk-header">
+  <div class="tk-wrap tk-header-in">
+    <a class="tk-brand" href="{{ url_for('tickets.index') }}">
+      <span class="tk-logo">TK</span>
+      <span class="tk-brand-txt">
+        <strong>工单中心</strong>
+        {% if site_name %}<em>{{ site_name }}</em>{% endif %}
+      </span>
+    </a>
+    <nav class="tk-nav">
+      <a href="{{ url_for('tickets.index') }}" class="{{ 'on' if nav == 'list' }}">工单列表</a>
+      <a href="{{ url_for('tickets.new') }}" class="{{ 'on' if nav == 'new' }}">新建工单</a>
+      {% if home_url %}<a href="{{ home_url }}" class="tk-home">返回论坛</a>{% endif %}
+    </nav>
+    <div class="tk-user">
+      {% if actor.authenticated %}
+        <span class="tk-avatar">{{ actor.name[:1] }}</span>
+        <span class="tk-uname">{{ actor.name }}</span>
+        {% if actor.admin %}<span class="tk-badge-admin">管理员</span>{% endif %}
+      {% else %}
+        <span class="tk-guest">未登录</span>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main class="tk-wrap tk-main">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="tk-flash">
+        {% for cat, msg in messages %}
+          <div class="tk-flash-item {{ cat }}">{{ msg }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+  {% block body %}{% endblock %}
+</main>
+
+<footer class="tk-foot">
+  <div class="tk-wrap">
+    工单中心 · 数据与本论坛共用 SQLite · SLA 按优先级自动计算
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,80 @@
+{% extends "tickets/base.html" %}
+{% block title %}新建工单{% endblock %}
+{% block body %}
+
+<div class="tk-crumb">
+  <a href="{{ url_for('tickets.index') }}">工单列表</a> / <span>新建工单</span>
+</div>
+
+<form class="tk-card tk-form" method="post" action="{{ url_for('tickets.new') }}">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+  <div class="tk-card-head">
+    <h2>新建工单</h2>
+    <span class="tk-count">提交人：{{ actor.name or '匿名访客' }}</span>
+  </div>
+
+  <div class="tk-field">
+    <label for="f-title">标题 <em>必填</em></label>
+    <input id="f-title" type="text" name="title" maxlength="120" required
+           value="{{ form.get('title', '') }}" placeholder="一句话说清问题，例如：隧道地址每天变，入口页如何自动更新">
+  </div>
+
+  {% if not actor.authenticated %}
+  <div class="tk-field">
+    <label for="f-author">你的名字 <em>未登录提交，留空记为匿名访客</em></label>
+    <input id="f-author" type="text" name="author" maxlength="40" value="{{ form.get('author', '') }}"
+           placeholder="方便处理人联系你">
+  </div>
+  {% endif %}
+
+  <div class="tk-grid2">
+    <div class="tk-field">
+      <label for="f-cat">分类</label>
+      <select id="f-cat" name="category">
+        {% for c in CATEGORIES %}
+          <option value="{{ c }}" {{ 'selected' if form.get('category') == c }}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="tk-field">
+      <label for="f-assignee">指定负责人 <em>可不填</em></label>
+      <input id="f-assignee" type="text" name="assignee" maxlength="40"
+             value="{{ form.get('assignee', '') }}" placeholder="留空则待分配">
+    </div>
+  </div>
+
+  <div class="tk-field">
+    <label>优先级 <em>决定 SLA 时限</em></label>
+    <div class="tk-radio-row">
+      {% for key, item in PRIORITIES.items() %}
+      <label class="tk-radio {{ PRIORITY_CLASS.get(key, '') }}">
+        <input type="radio" name="priority" value="{{ key }}"
+               {{ 'checked' if (form.get('priority') or 'P2') == key }}>
+        <span>{{ key }}</span>
+        <b>{{ item[0] }}</b>
+        <i>{{ item[1] }} 小时内响应</i>
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="tk-field">
+    <label for="f-body">详细描述 <em>必填</em></label>
+    <textarea id="f-body" name="body" rows="8" required
+              placeholder="现象：发生了什么&#10;时间：什么时候开始&#10;范围：影响谁 / 哪个服务&#10;已尝试：做过哪些排查">{{ form.get('body', '') }}</textarea>
+  </div>
+
+  <div class="tk-field">
+    <label for="f-tags">标签 <em>可选，逗号分隔，最多 5 个</em></label>
+    <input id="f-tags" type="text" name="tags" maxlength="80"
+           value="{{ form.get('tags', '') }}" placeholder="隧道, 部署, 域名">
+  </div>
+
+  <div class="tk-form-foot">
+    <a class="tk-btn ghost" href="{{ url_for('tickets.index') }}">取消</a>
+    <button class="tk-btn" type="submit">提交工单</button>
+  </div>
+</form>
+
+{% endblock %}
