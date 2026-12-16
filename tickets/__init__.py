@@ -24,7 +24,9 @@ def _flag(name, default):
 
 def _admins():
     raw = os.environ.get("TICKETS_ADMINS", "")
-    return tuple(x.strip() for x in raw.replace("ï¼", ",").split(",") if x.strip())
+    # 中文逗号也当作分隔符；用转义写法避免文件编码问题
+    parts = raw.replace("\uff0c", ",").split(",")
+    return tuple(x.strip() for x in parts if x.strip())
 
 
 def init_app(app, url_prefix="/tickets", db_path=None, **overrides):
@@ -68,6 +70,6 @@ def init_app(app, url_prefix="/tickets", db_path=None, **overrides):
         from .store import Store
         Store(app.config["TICKETS_DB"]).init_schema()
     except Exception as exc:  # 建表失败不阻断论坛启动
-        app.logger.error("tickets: 初始化数据表失败（%s）：%s", app.config["TICKETS_DB"], exc)
+        app.logger.error("tickets: 初始化数据表失表（%s）：%s", app.config["TICKETS_DB"], exc)
 
     return bp
